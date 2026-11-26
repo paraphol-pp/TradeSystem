@@ -5,21 +5,23 @@ import { CASES } from '../content/cases';
 import { LESSON_CONTENT } from '../content/lessons';
 import { LESSONS, SETUPS } from '../content/meta';
 import { GLOSSARY, findTerm } from '../content/glossary';
-import { DRILLS } from '../content/practice';
+import { DRILLS, drillsOf } from '../content/practice';
+import { SETUP_TECHNIQUES, TECHNIQUES, findTechnique } from '../content/techniques';
 import { QUIZ } from '../content/quiz';
 import { ROADMAP } from '../content/roadmap';
 import { SETUP_CONTENT } from '../content/setups';
 import { MARKETS, SITUATIONS } from '../content/situations';
 import { aggregate, toView } from './chart/aggregate';
-import { matchesPattern, swingPoints } from './chart/detect';
+import { confirmationAt, matchesPattern, swingPoints, trendAt } from './chart/detect';
 import { generate } from './chart/generate';
 import { lastAtr } from './chart/indicators';
-import { decide, validateCase } from './chart/rules';
-import { factorBetween } from './chart/timeframe';
-import type { CandlePattern, ZoneAnnotation } from './chart/types';
+import { validateCase } from './chart/rules';
+import { factorBetween, visibleOn } from './chart/timeframe';
+import type { BreakAnnotation, CandlePattern, SweepAnnotation, ZoneAnnotation } from './chart/types';
 import { validateAnnotation, validateShown } from './chart/validate';
 import type { FigureData } from './content-types';
-import { scoreZone } from './practice/score';
+import { scoreDrill } from './practice/attempt';
+import { perfectAttempt, wrongAttempt } from './practice/test-attempts';
 
 for (const c of CASES) {
   test(`case ${c.id} tells the truth`, () => assert.deepEqual(validateCase(c), []));
@@ -77,58 +79,113 @@ test('setup figures tell the truth', () => {
   }
 });
 
-const swingLowsInside = (zone: ZoneAnnotation, view: ReturnType<typeof generate>) =>
-  swingPoints(view).lows.filter((i) => view[i].l >= zone.bottom && view[i].l <= zone.top).length;
+/** จำนวน swing ชนิดเดียวกับโซน (แนวรับ = low, แนวต้าน = high) ที่อยู่ในกล่อง */
+const swingsInside = (zone: ZoneAnnotation, view: ReturnType<typeof generate>, support: boolean) =>
+  (support ? swingPoints(view).lows : swingPoints(view).highs).filter((i) => {
+    const price = support ? view[i].l : view[i].h;
+    return price >= zone.bottom && price <= zone.top;
+  }).length;
+
+test('the quiz has the planned mix and at least 40 questions', () => {
+  assert.ok(QUIZ.length >= 40);
+  assert.equal(new Set(QUIZ.map((q) => q.id)).size, QUIZ.length);
+  const count = (c: string) => QUIZ.filter((q) => q.category === c).length;
+  assert.ok(count('trend') >= 8 && count('structure') >= 8 && count('zones') >= 8 && count('candles') >= 6 && count('decision') >= 10);
+});
 
 for (const q of QUIZ) {
   test(`quiz ${q.id} has one correct, verified answer`, () => {
     const base = generate(q.spec);
     const ctx = { base, baseTF: q.spec.baseTF, decisionBar: q.askAt };
     assert.ok(q.choices.some((c) => c.id === q.answer));
+    assert.ok(q.revealTo >= q.askAt);
+    const candidates = new Set(q.choices.map((c) => c.annotationId).filter(Boolean));
+    const real = q.annotations.filter((x) => !candidates.has(x.id));
+    for (const a of real) assert.deepEqual(validateAnnotation(ctx, a), [], a.id);
     assert.deepEqual(validateShown(ctx, q.annotations, q.shownAtAsk, q.view, q.askAt), []);
     assert.deepEqual(validateShown(ctx, q.annotations, q.shownAtReveal, q.view, q.revealTo), []);
 
-    const distractors = new Set(q.choices.filter((c) => c.id !== q.answer).map((c) => c.annotationId));
-    for (const a of q.annotations.filter((x) => !distractors.has(x.id) && !q.choices.some((c) => c.annotationId === x.id))) {
-      assert.deepEqual(validateAnnotation(ctx, a), [], a.id);
-    }
-
     const factor = factorBetween(q.spec.baseTF, q.view);
     const view = aggregate(base.slice(0, q.askAt + 1), factor);
-    if (q.category === 'zones') {
+
+    if (q.category === 'trend') {
+      assert.equal(trendAt(view), q.answer);
+    } else if (q.category === 'structure') {
+      const event = q.annotations[0] as BreakAnnotation | SweepAnnotation;
+      assert.equal(event.kind === 'sweep' ? 'sweep' : event.type.toLowerCase(), q.answer);
+      assert.deepEqual(q.mark, { level: { bar: event.fromBar, price: event.level }, spotlight: [event.atBar] });
+      assert.equal(toView(event.atBar, factor), view.length - 1, 'the event candle has just closed');
+    } else if (q.category === 'zones') {
       const reference = q.annotations.find((a) => a.id === 'answer') as ZoneAnnotation;
+      const atr = lastAtr(view);
       for (const choice of q.choices) {
         const zone = q.annotations.find((a) => a.id === choice.annotationId) as ZoneAnnotation;
-        if (choice.id === q.answer) {
-          assert.deepEqual([zone.bottom, zone.top], [reference.bottom, reference.top]);
-          assert.ok(swingLowsInside(zone, view) >= 2, `${choice.id} should hold two swing lows`);
+        assert.ok(zone.top > zone.bottom, choice.id);
+        const matches = Math.abs(zone.top - reference.top) < 0.011 && Math.abs(zone.bottom - reference.bottom) < 0.011;
+        assert.equal(matches, choice.id === q.answer, `${choice.id} ${zone.bottom}-${zone.top} vs ${reference.bottom}-${reference.top}`);
+        if (matches) continue;
+        if (reference.role === 'support' || reference.role === 'resistance') {
+          assert.ok(swingsInside(zone, view, reference.role === 'support') < 2, `${choice.id} must not also be a valid zone`);
         } else {
-          assert.ok(swingLowsInside(zone, view) < 2, `${choice.id} must not also be a valid support`);
+          const gap = Math.max(Math.abs(zone.top - reference.top), Math.abs(zone.bottom - reference.bottom));
+          assert.ok(gap > 0.2 * atr, `${choice.id} is too close to the answer to tell apart (${gap.toFixed(2)}, ATR ${atr.toFixed(2)})`);
         }
       }
     } else if (q.category === 'candles') {
       const bar = toView(q.askAt, factor);
       for (const choice of q.choices) {
-        assert.equal(matchesPattern(view, bar, choice.id as CandlePattern, 'long'), choice.id === q.answer, choice.id);
+        assert.equal(matchesPattern(view, bar, choice.id as CandlePattern, q.side!), choice.id === q.answer, choice.id);
       }
-    } else if (q.category === 'decision') {
-      const zone = q.annotations.find((a): a is ZoneAnnotation => a.kind === 'zone')!;
-      assert.equal(decide(base, factorBetween(q.spec.baseTF, zone.tf), zone, 'long', q.askAt), q.answer);
     } else {
-      assert.fail(`no verification written for category ${q.category}`);
+      const study = CASES.find((c) => c.id === q.caseId)!;
+      if (q.answer === 'wait') {
+        assert.ok(q.askAt < study.decisionBar || study.verdict === 'no-trade');
+        assert.equal(confirmationAt(base.slice(0, q.askAt + 1), q.askAt, study.side), null, 'no confirmation yet');
+      } else {
+        assert.equal(q.askAt, study.decisionBar);
+        assert.equal(study.verdict === 'no-trade' ? 'skip' : 'enter', q.answer);
+      }
     }
   });
 }
 
+test('the FVG example shows a leg with more than one gap, so "how many" can be seen', () => {
+  const example = drillsOf('fvg').at(-1)!;
+  assert.ok(example.others!.length >= 1);
+  assert.ok(example.guide.at(-1)!.show.length > 1);
+});
+
+test('there are drills for every technique and every drill tool', () => {
+  assert.equal(new Set(DRILLS.map((d) => d.id)).size, DRILLS.length);
+  assert.ok(DRILLS.length >= 15);
+  for (const t of TECHNIQUES) assert.ok(drillsOf(t.id).length > 0, t.id);
+  for (const ids of Object.values(SETUP_TECHNIQUES)) for (const id of ids) assert.ok(findTechnique(id), id);
+});
+
 for (const drill of DRILLS) {
-  test(`practice ${drill.id} has a verified answer`, () => {
+  test(`practice ${drill.id} has a verified answer and walkthrough`, () => {
     const base = generate(drill.spec);
     const ctx = { base, baseTF: drill.spec.baseTF, decisionBar: drill.askAt };
-    assert.deepEqual(validateAnnotation(ctx, drill.answer), []);
-    assert.deepEqual(validateShown(ctx, [drill.answer], [drill.answer.id], drill.view, drill.askAt), []);
-    const zone = drill.answer as ZoneAnnotation;
-    const view = aggregate(base.slice(0, drill.askAt + 1), factorBetween(drill.spec.baseTF, drill.view));
-    assert.equal(scoreZone(zone, zone, lastAtr(view)).grade, 'pass');
+    const factor = factorBetween(drill.spec.baseTF, drill.view);
+    const view = aggregate(base.slice(0, drill.askAt + 1), factor);
+    const answer = drill.annotations.find((a) => a.id === drill.answerId)!;
+    assert.ok(answer, 'answer exists');
+    for (const a of drill.annotations) assert.deepEqual(validateAnnotation(ctx, a), [], a.id);
+    const all = drill.annotations.filter((a) => visibleOn(a, drill.view)).map((a) => a.id);
+    assert.deepEqual(validateShown(ctx, drill.annotations, all, drill.view, drill.askAt), []);
+    for (const step of drill.guide) {
+      assert.deepEqual(validateShown(ctx, drill.annotations, step.show, drill.view, drill.askAt), [], step.text);
+      const points = [...(step.marks ?? []).map((m) => m.bar), ...(step.spotlight ?? []), ...(step.ruler ? [step.ruler.from.bar, step.ruler.to.bar] : [])];
+      for (const bar of points) assert.ok(bar >= 0 && bar <= drill.askAt, `${step.text}: bar ${bar} is outside the data`);
+    }
+    assert.ok(drill.guide.at(-1)!.show.length > 0, 'the walkthrough ends with the drawing');
+    assert.deepEqual(scoreDrill(drill, perfectAttempt(drill, view), view).grade, 'pass');
+    assert.notEqual(scoreDrill(drill, wrongAttempt(drill, view), view).grade, 'pass');
+    if (answer.kind === 'swing') {
+      const high = answer.label === 'HH' || answer.label === 'LH';
+      const latest = (high ? swingPoints(view).highs : swingPoints(view).lows).at(-1);
+      assert.equal(latest, toView(answer.bar, factor), 'the answer is the latest confirmed swing');
+    }
   });
 }
 
@@ -136,12 +193,13 @@ const routes = new Set([
   ...LESSONS.filter((l) => l.ready).map((l) => `/learn/${l.id}`),
   ...SETUPS.filter((s) => s.ready).map((s) => `/setups/${s.id}`),
   '/practice',
+  ...TECHNIQUES.map((t) => `/practice/${t.id}`),
   '/quiz',
   '/finder',
 ]);
 
 test('internal links point at content that exists', () => {
-  for (const item of [...QUIZ, ...DRILLS]) assert.ok(routes.has(item.lessonHref), `${item.id} → ${item.lessonHref}`);
+  for (const item of [...QUIZ, ...TECHNIQUES]) assert.ok(routes.has(item.lessonHref), `${item.id} → ${item.lessonHref}`);
   for (const term of GLOSSARY) if (term.href) assert.ok(routes.has(term.href), `${term.id} → ${term.href}`);
   for (const step of ROADMAP) {
     for (const link of step.links) assert.ok(routes.has(link.href), link.href);
@@ -153,7 +211,7 @@ test('internal links point at content that exists', () => {
 test('glossary has at least 40 unique terms and every [[term]] used in content exists', () => {
   assert.ok(GLOSSARY.length >= 40);
   assert.equal(new Set(GLOSSARY.map((t) => t.id)).size, GLOSSARY.length);
-  const text = JSON.stringify([LESSON_CONTENT, SETUP_CONTENT, SITUATIONS.map((s) => [s.draw, s.wait, s.plan, s.dont])]);
+  const text = JSON.stringify([LESSON_CONTENT, SETUP_CONTENT, SITUATIONS.map((s) => [s.draw, s.wait, s.plan, s.dont]), TECHNIQUES]);
   const used = [...text.matchAll(/\[\[([a-z0-9-]+)(?:\|[^\]]*)?\]\]/g)].map((m) => m[1]);
   assert.ok(used.length > 20, 'content should link to the glossary');
   for (const id of used) assert.ok(findTerm(id), `unknown term [[${id}]]`);

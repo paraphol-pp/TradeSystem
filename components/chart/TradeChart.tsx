@@ -17,7 +17,25 @@ import { CHART, PATTERN_LABEL, ZONE_STYLE } from './palette';
 export interface ZoneShape {
   top: number;
   bottom: number;
+  /** แท่ง base ที่เริ่มลาก */
+  from?: number;
 }
+
+/** user = สิ่งที่ผู้ฝึกวาด, answer = เฉลย, ask = สิ่งที่โจทย์ชี้ให้ดู */
+export type Tone = 'user' | 'answer' | 'ask';
+
+/** รูปที่ไม่ได้มาจากเนื้อหา (ผู้ฝึกวาดเอง / เฉลยของด่าน / โจทย์) ตำแหน่งเป็นแท่ง base */
+export type Shape =
+  | { type: 'zone'; top: number; bottom: number; from?: number; tone: Tone; label?: string }
+  | { type: 'level'; price: number; from?: number; tone: Tone; label?: string }
+  | { type: 'line'; a: Point; b: Point; tone: Tone }
+  | { type: 'dot'; bar: number; price: number; tone: Tone; label?: string };
+
+const TONE: Record<Tone, { color: string; dash?: string }> = {
+  user: { color: CHART.level },
+  answer: { color: CHART.up, dash: '6 4' },
+  ask: { color: CHART.marker, dash: '4 3' },
+};
 
 /** จุดคลิกที่มีเลขลำดับ (ใช้สอนวางเครื่องมือ) */
 export interface ClickMarker extends Point {
@@ -36,12 +54,13 @@ interface Props {
   window?: number;
   height?: number;
   label: string;
-  /** โซนที่ผู้ใช้ลาก */
-  userZone?: ZoneShape | null;
-  /** เฉลย (เส้นประสีเขียว) */
-  answer?: ZoneShape | null;
+  sketch?: Shape[];
+  /** แท่ง base ที่ต้องการตีกรอบให้สังเกต */
+  spotlight?: number[];
   /** ใส่เมื่อต้องการให้ลากโซนได้ (ปิดการลากเลื่อน) */
   onZone?: (zone: ZoneShape) => void;
+  /** ใส่เมื่อต้องการให้แตะเลือกจุด (ยังลากเลื่อนได้) */
+  onPick?: (point: Point) => void;
   magnet?: boolean;
   /** always = หมุนล้อเมาส์แล้วซูมทันที; focus = ต้องคลิกกราฟก่อนหรือกด Ctrl (กันหน้ายาว ๆ เลื่อนไม่ได้) */
   wheel?: 'always' | 'focus';
@@ -79,6 +98,7 @@ type XY = { x: number; y: number };
 
 type Gesture =
   | { type: 'draw' }
+  | { type: 'pick'; at: XY; from: Custom }
   | { type: 'pan'; at: XY; from: Custom }
   | { type: 'price'; at: XY; from: Custom }
   | { type: 'time'; at: XY; from: Custom }
@@ -86,7 +106,7 @@ type Gesture =
 
 const distanceOf = (a: XY, b: XY) => Math.hypot(a.x - b.x, a.y - b.y) || 1;
 
-export default function TradeChart({ candles, factor, annotations, window: maxCandles = 90, height, label, userZone, answer, onZone, magnet = true, wheel = 'focus', markers, ruler, include, reservePosition }: Props) {
+export default function TradeChart({ candles, factor, annotations, window: maxCandles = 90, height, label, sketch, spotlight, onZone, onPick, magnet = true, wheel = 'focus', markers, ruler, include, reservePosition }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const pointers = useRef(new Map<number, XY>());
@@ -98,7 +118,7 @@ export default function TradeChart({ candles, factor, annotations, window: maxCa
   const [full, setFull] = useState(false);
   const [custom, setCustom] = useState<Custom | null>(null);
   const [cursor, setCursor] = useState<XY | null>(null);
-  const [drag, setDrag] = useState<{ from: number; to: number; y: number } | null>(null);
+  const [drag, setDrag] = useState<{ from: number; to: number; y: number; bar: number } | null>(null);
   const [focused, setFocused] = useState(false);
   const [hint, setHint] = useState(false);
 
@@ -161,9 +181,12 @@ export default function TradeChart({ candles, factor, annotations, window: maxCa
     if (a.kind === 'position' && indexOf(a.triggerBar) < end) values.push(a.sl, a.tp, a.entry);
     if (a.kind === 'hline' && indexOf(a.from) < end) values.push(a.price);
   }
-  if (userZone) values.push(userZone.top, userZone.bottom);
   if (include) values.push(...include);
-  if (answer) values.push(answer.top, answer.bottom);
+  for (const shape of sketch ?? []) {
+    if (shape.type === 'zone') values.push(shape.top, shape.bottom);
+    else if (shape.type === 'line') values.push(shape.a.price, shape.b.price);
+    else values.push(shape.price);
+  }
   const rawMin = Math.min(...values);
   const rawMax = Math.max(...values);
   const margin = (rawMax - rawMin) * 0.07 || 1;
@@ -231,6 +254,8 @@ export default function TradeChart({ candles, factor, annotations, window: maxCa
     return Math.round(s.yToPrice(p.y) * 100) / 100;
   };
   const snapshot = (): Custom => ({ ...state, view });
+  /** แท่ง base แรกของแท่งที่อยู่ใต้ตำแหน่ง x (เฉพาะแท่งที่เปิดแล้ว) */
+  const barAt = (px: number) => Math.max(0, Math.min(total - 1, s.xToBar(px))) * factor;
 
   const onDown = (e: PointerEvent<SVGSVGElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -250,7 +275,9 @@ export default function TradeChart({ candles, factor, annotations, window: maxCa
     } else if (onZone) {
       const price = priceAt(p);
       gesture.current = { type: 'draw' };
-      setDrag({ from: price, to: price, y: p.y });
+      setDrag({ from: price, to: price, y: p.y, bar: barAt(p.x) });
+    } else if (onPick) {
+      gesture.current = { type: 'pick', at: p, from: snapshot() };
     } else {
       gesture.current = { type: 'pan', at: p, from: snapshot() };
     }
@@ -260,8 +287,13 @@ export default function TradeChart({ candles, factor, annotations, window: maxCa
     const p = point(e);
     if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, p);
     setCursor(p);
-    const g = gesture.current;
+    let g = gesture.current;
     if (!g) return;
+    // ขยับเกินระยะแตะ = ตั้งใจเลื่อนกราฟ ไม่ใช่เลือกจุด
+    if (g.type === 'pick') {
+      if (distanceOf(p, g.at) < 8) return;
+      g = gesture.current = { type: 'pan', at: g.at, from: g.from };
+    }
     if (g.type === 'draw') {
       if (drag) setDrag({ ...drag, to: priceAt(p) });
     } else if (g.type === 'pinch') {
@@ -290,7 +322,10 @@ export default function TradeChart({ candles, factor, annotations, window: maxCa
       const p = point(e);
       const to = priceAt(p);
       // แตะเฉย ๆ ไม่นับเป็นโซน
-      if (Math.abs(p.y - drag.y) >= 3 && to !== drag.from) onZone({ top: Math.max(to, drag.from), bottom: Math.min(to, drag.from) });
+      if (Math.abs(p.y - drag.y) >= 3 && to !== drag.from) onZone({ top: Math.max(to, drag.from), bottom: Math.min(to, drag.from), from: Math.min(drag.bar, barAt(p.x)) });
+    } else if (gesture.current?.type === 'pick' && onPick && finished) {
+      const p = point(e);
+      onPick({ bar: barAt(p.x), price: priceAt(p) });
     }
     gesture.current = null;
     setDrag(null);
@@ -312,7 +347,9 @@ export default function TradeChart({ candles, factor, annotations, window: maxCa
     }
   };
 
-  const preview = drag ? { top: Math.max(drag.from, drag.to), bottom: Math.min(drag.from, drag.to) } : userZone;
+  const preview: Shape | null = drag ? { type: 'zone', tone: 'user', from: drag.bar, top: Math.max(drag.from, drag.to), bottom: Math.min(drag.from, drag.to) } : null;
+  // ระหว่างลาก ซ่อนกล่องเก่าของผู้ใช้
+  const shapes = [...(sketch ?? []).filter((shape) => !(preview && shape.tone === 'user' && shape.type === 'zone')), ...(preview ? [preview] : [])];
   const zones = annotations.filter((a): a is ZoneAnnotation => a.kind === 'zone');
 
   const touchDots = (z: ZoneAnnotation) => {
@@ -342,7 +379,8 @@ export default function TradeChart({ candles, factor, annotations, window: maxCa
           viewBox={`0 0 ${width} ${h}`}
           data-count={view.count}
           data-offset={view.offset}
-          className={cn('block outline-none focus-visible:ring-1 focus-visible:ring-white/30', hovering || (onZone ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'))}
+          data-scale={[min, max, TOP, plotHeight, LEFT, plotWidth, start, slots].join(',')}
+          className={cn('block outline-none focus-visible:ring-1 focus-visible:ring-white/30', hovering || (onZone || onPick ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'))}
           style={{ touchAction: onZone || full ? 'none' : 'pan-y' }}
           onPointerDown={onDown}
           onPointerMove={onMove}
@@ -550,20 +588,52 @@ export default function TradeChart({ candles, factor, annotations, window: maxCa
               }
             })}
 
-            {answer && (
-              <g>
-                <rect x={LEFT} y={y(answer.top)} width={plotWidth} height={Math.max(2, y(answer.bottom) - y(answer.top))} fill={CHART.up} fillOpacity={0.1} stroke={CHART.up} strokeDasharray="6 4" />
-                <text x={right - 4} y={y(answer.bottom) + 13} fontSize={11} fontWeight={600} textAnchor="end" fill={CHART.up} {...text}>เฉลย</text>
-              </g>
-            )}
-            {preview && (
-              <g>
-                <rect x={LEFT} y={y(preview.top)} width={plotWidth} height={Math.max(1.5, y(preview.bottom) - y(preview.top))} fill={CHART.level} fillOpacity={0.12} stroke={CHART.level} />
-                <text x={LEFT + 4} y={y(preview.top) - 4} fontSize={11} fill={CHART.level} {...text}>
-                  ของคุณ {preview.bottom.toFixed(2)}–{preview.top.toFixed(2)}
-                </text>
-              </g>
-            )}
+            {spotlight?.filter((bar) => inView(indexOf(bar))).map((bar) => {
+              const c = candles[indexOf(bar)];
+              return <rect key={`spot-${bar}`} x={x(bar) - s.slot / 2 - 1} y={y(c.h) - 4} width={s.slot + 2} height={y(c.l) - y(c.h) + 8} rx={3} fill={CHART.marker} fillOpacity={0.12} stroke={CHART.marker} strokeWidth={1.2} />;
+            })}
+
+            {shapes.map((shape, n) => {
+              const tone = TONE[shape.tone];
+              const label = (lx: number, ly: number, content: string, anchor: 'start' | 'end' = 'start') => (
+                <text x={lx} y={ly} fontSize={11} fontWeight={600} textAnchor={anchor} fill={tone.color} {...text}>{content}</text>
+              );
+              if (shape.type === 'zone') {
+                const x0 = shape.from === undefined ? LEFT : clampX(x(shape.from) - s.slot / 2);
+                return (
+                  <g key={n} data-shape="zone" data-tone={shape.tone}>
+                    <rect x={x0} y={y(shape.top)} width={Math.max(0, right - x0)} height={Math.max(2, y(shape.bottom) - y(shape.top))} fill={tone.color} fillOpacity={0.12} stroke={tone.color} strokeDasharray={tone.dash} />
+                    {shape.label && label(right - 4, shape.tone === 'answer' ? y(shape.bottom) + 13 : y(shape.top) - 4, shape.label, 'end')}
+                  </g>
+                );
+              }
+              if (shape.type === 'level') {
+                const x0 = shape.from === undefined ? LEFT : clampX(x(shape.from));
+                return (
+                  <g key={n} data-shape="level" data-tone={shape.tone}>
+                    <line x1={x0} x2={right} y1={y(shape.price)} y2={y(shape.price)} stroke={tone.color} strokeWidth={1.3} strokeDasharray={tone.dash} />
+                    {shape.label && label(right - 4, y(shape.price) - 4, shape.label, 'end')}
+                  </g>
+                );
+              }
+              if (shape.type === 'line') {
+                const ia = indexOf(shape.a.bar);
+                const ib = indexOf(shape.b.bar);
+                if (ia === ib) return null;
+                const slope = (shape.b.price - shape.a.price) / (ib - ia);
+                const from = Math.max(start, Math.min(ia, ib));
+                const to = start + slots - 1;
+                if (from >= to) return null;
+                return <line key={n} data-shape="line" data-tone={shape.tone} x1={s.barToX(from)} y1={y(shape.a.price + slope * (from - ia))} x2={s.barToX(to)} y2={y(shape.a.price + slope * (to - ia))} stroke={tone.color} strokeWidth={1.5} strokeDasharray={tone.dash} />;
+              }
+              if (!inView(indexOf(shape.bar))) return null;
+              return (
+                <g key={n} data-shape="dot" data-tone={shape.tone}>
+                  <circle cx={x(shape.bar)} cy={y(shape.price)} r={4.5} fill={tone.color} stroke="#000" strokeWidth={1.5} />
+                  {shape.label && label(x(shape.bar) + 7, y(shape.price) - 5, shape.label)}
+                </g>
+              );
+            })}
           </g>
 
           {ruler && inView(indexOf(ruler.from.bar)) && inView(indexOf(ruler.to.bar)) && (() => {

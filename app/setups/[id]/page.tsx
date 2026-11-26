@@ -12,6 +12,7 @@ import ToolLinks from '@/components/tools/ToolLinks';
 import { casesOf } from '@/content/cases';
 import { findSetup, LEVEL_LABEL, SETUPS, VERDICT_LABEL } from '@/content/meta';
 import { SETUP_CONTENT } from '@/content/setups';
+import { SETUP_TECHNIQUES, findTechnique } from '@/content/techniques';
 import { STYLES } from '@/lib/styles';
 
 export const generateStaticParams = () => SETUPS.map((s) => ({ id: s.id }));
@@ -99,9 +100,13 @@ export default async function SetupPage({ params }: { params: Promise<{ id: stri
                 </li>
               ))}
             </ul>
-            <Link href="/practice" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-black">
-              <PencilRuler className="size-4" /> ไปสนามฝึกตีเส้น
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              {SETUP_TECHNIQUES[meta.id].map((t) => (
+                <Link key={t} href={`/practice/${t}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-black">
+                  <PencilRuler className="size-4" /> ฝึก {findTechnique(t)!.name}
+                </Link>
+              ))}
+            </div>
           </SectionCard>
         </div>
       </div>

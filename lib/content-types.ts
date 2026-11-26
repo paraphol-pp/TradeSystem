@@ -1,4 +1,4 @@
-import type { Annotation, ScenarioSpec, Side, TF } from './chart/types';
+import type { Annotation, Point, ScenarioSpec, Side, TF } from './chart/types';
 import type { Style } from './styles';
 
 export type SetupId =
@@ -203,7 +203,7 @@ export type QuizCategory = 'trend' | 'structure' | 'zones' | 'candles' | 'decisi
 export interface QuizChoice {
   id: string;
   label: string;
-  /** annotation ที่เป็นของตัวเลือกนี้ (แสดงตั้งแต่ตอนถาม) */
+  /** annotation ที่เป็นของตัวเลือกนี้ */
   annotationId?: string;
 }
 
@@ -224,19 +224,80 @@ export interface QuizQuestion {
   answer: string;
   explanation: string;
   lessonHref: string;
+  /** ตัวเลือกเป็นกล่องบนกราฟ: เปิดดูทีละกล่องได้ */
+  preview?: boolean;
+  /** ระดับและแท่งที่โจทย์ชี้ให้ดู */
+  mark?: { level?: Point; spotlight?: number[] };
+  window?: number;
+  /** เคสต้นทาง (ใช้ตรวจคำตอบของข้อตัดสินใจ) */
+  caseId?: string;
+  /** ฝั่งของรูปแบบแท่งเทียน */
+  side?: Side;
 }
 
-export interface PracticeDrill {
+export type TechniqueId =
+  | 'swing'
+  | 'support'
+  | 'resistance'
+  | 'trendline'
+  | 'fib'
+  | 'demand'
+  | 'supply'
+  | 'bos'
+  | 'choch'
+  | 'sweep'
+  | 'ob'
+  | 'fvg'
+  | 'premium'
+  | 'neckline'
+  | 'plan';
+
+export type TechniqueGroup = 'basic' | 'smc' | 'plan';
+
+/** วิชาตีกราฟหนึ่งอย่าง ตอบคำถามชุดเดียวกันทุกวิชา */
+export interface Technique {
+  id: TechniqueId;
+  name: string;
+  group: TechniqueGroup;
+  summary: string;
+  look: string;
+  measure: string;
+  extend: string;
+  count: string;
+  remove: string;
+  mistakes: string[];
+  lessonHref: string;
+  /** เครื่องมือ TradingView ที่ใช้ตี */
+  tool: ToolId;
+}
+
+export type DrillTool = 'zone' | 'swing' | 'trendline' | 'fib' | 'ends' | 'break' | 'level' | 'plan';
+
+/** เฉลยหนึ่งขั้น: ดูตรงไหน วัดจากจุดไหน */
+export interface GuideStep {
+  text: string;
+  show: string[];
+  /** จุดที่มีเลขกำกับ (สะสมตามที่ใส่ในขั้นนั้น) */
+  marks?: Point[];
+  spotlight?: number[];
+  ruler?: { from: Point; to: Point };
+}
+
+export interface Drill {
   id: string;
-  tool: 'zone';
-  title: string;
+  technique: TechniqueId;
+  tool: DrillTool;
   task: string;
   hint: string;
   spec: ScenarioSpec;
   view: TF;
   askAt: number;
-  /** เฉลย (ต้องผ่านตัวตรวจ) */
-  answer: Annotation;
-  explanation: string;
-  lessonHref: string;
+  window?: number;
+  annotations: Annotation[];
+  /** สิ่งที่โจทย์ให้มาตั้งแต่ต้น */
+  given: string[];
+  answerId: string;
+  /** ของจริงอันอื่นที่ไม่ใช่อันที่ถาม (เช่น FVG อื่นในขาเดียวกัน) */
+  others?: string[];
+  guide: GuideStep[];
 }

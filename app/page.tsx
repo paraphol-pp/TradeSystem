@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/guide/blocks';
 import SessionTable from '@/components/home/SessionTable';
 import { PAGE_CONTAINER } from '@/components/layout/page-width';
 import NextStep from '@/components/progress/NextStep';
+import WeakSpots from '@/components/progress/WeakSpots';
 import { Panel } from '@/components/ui/Panel';
 
 const SHORTCUTS = [
@@ -11,8 +12,8 @@ const SHORTCUTS = [
   { href: '/checklist', icon: ClipboardCheck, title: 'เช็กก่อนเข้า', hint: 'มาในเฟสถัดไป' },
   { href: '/cases', icon: Library, title: 'เคสตัวอย่าง', hint: '30 เคส ชนะ แพ้ ไม่ควรเข้า' },
   { href: '/tools', icon: PenTool, title: 'เครื่องมือ TradingView', hint: 'อยู่ตรงไหน คลิกตรงไหน' },
-  { href: '/practice', icon: PencilRuler, title: 'ฝึกตีโซน', hint: 'ลากแล้วระบบตรวจให้' },
-  { href: '/quiz', icon: CandlestickChart, title: 'แบบทดสอบ', hint: 'ตอบจากกราฟ' },
+  { href: '/practice', icon: PencilRuler, title: 'ฝึกตีเส้น', hint: 'แนวรับ, SMC, FVG, OB และอื่น ๆ' },
+  { href: '/quiz', icon: CandlestickChart, title: 'แบบทดสอบ', hint: '44 ข้อ 5 หมวด' },
 ];
 
 export default function HomePage() {
@@ -42,9 +43,14 @@ export default function HomePage() {
           </ul>
         </div>
 
-        <Panel title="ช่วงตลาดวันนี้" className="self-start xl:col-span-4">
-          <SessionTable />
-        </Panel>
+        <div className="space-y-4 self-start xl:col-span-4">
+          <Panel title="จุดอ่อนจากแบบทดสอบ">
+            <WeakSpots />
+          </Panel>
+          <Panel title="ช่วงตลาดวันนี้">
+            <SessionTable />
+          </Panel>
+        </div>
       </div>
     </div>
   );
