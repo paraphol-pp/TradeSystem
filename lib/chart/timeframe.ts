@@ -13,7 +13,7 @@ export function factorBetween(baseTF: TF, tf: TF): number {
  * ส่วน annotation ที่ชี้แท่งใดแท่งหนึ่ง เห็นเฉพาะบน TF ของมัน
  */
 export function visibleOn(annotation: Annotation, view: TF): boolean {
-  const levelKinds: Annotation['kind'][] = ['zone', 'hline', 'position', 'fib', 'trendline'];
+  const levelKinds: Annotation['kind'][] = ['zone', 'hline', 'position', 'fib', 'trendline', 'channel'];
   if (levelKinds.includes(annotation.kind)) return TF_MINUTES[view] <= TF_MINUTES[annotation.tf];
   return view === annotation.tf;
 }

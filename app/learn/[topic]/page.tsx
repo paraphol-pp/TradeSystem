@@ -9,6 +9,7 @@ import TfText from '@/components/guide/TfText';
 import SessionTable from '@/components/home/SessionTable';
 import { PAGE_CONTAINER } from '@/components/layout/page-width';
 import LessonDone from '@/components/progress/LessonDone';
+import ToolLinks from '@/components/tools/ToolLinks';
 import { LESSON_CONTENT } from '@/content/lessons';
 import { findLesson, LESSONS } from '@/content/meta';
 
@@ -51,6 +52,8 @@ export default async function LessonPage({ params }: { params: Promise<{ topic: 
           <div id="do-dont" className="scroll-mt-28">
             <DoDont dos={lesson.dos} donts={lesson.donts} />
           </div>
+
+          <ToolLinks lesson={meta.id} />
 
           <div className="flex flex-wrap items-stretch justify-between gap-3 pt-1">
             {prev ? <PageLink href={`/learn/${prev.id}`} hint="บทก่อนหน้า" title={prev.title} /> : <span />}

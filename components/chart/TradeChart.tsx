@@ -9,7 +9,7 @@ import { Maximize2, Minimize2, Minus, Plus, RotateCcw } from 'lucide-react';
 import { toView } from '@/lib/chart/aggregate';
 import { ema } from '@/lib/chart/indicators';
 import { makeScale, niceTicks } from '@/lib/chart/scale';
-import type { Annotation, Candle, ZoneAnnotation } from '@/lib/chart/types';
+import type { Annotation, Candle, Point, ZoneAnnotation } from '@/lib/chart/types';
 import { clampViewport, panViewport, zoomViewport, type Viewport } from '@/lib/chart/viewport';
 import { cn } from '@/lib/utils';
 import { CHART, PATTERN_LABEL, ZONE_STYLE } from './palette';
@@ -17,6 +17,13 @@ import { CHART, PATTERN_LABEL, ZONE_STYLE } from './palette';
 export interface ZoneShape {
   top: number;
   bottom: number;
+}
+
+/** จุดคลิกที่มีเลขลำดับ (ใช้สอนวางเครื่องมือ) */
+export interface ClickMarker extends Point {
+  n: number;
+  /** วางเลขไว้ขวาของจุด เมื่อด้านซ้ายมีป้ายอื่นอยู่ */
+  badge?: 'right';
 }
 
 interface Props {
@@ -38,6 +45,13 @@ interface Props {
   magnet?: boolean;
   /** always = หมุนล้อเมาส์แล้วซูมทันที; focus = ต้องคลิกกราฟก่อนหรือกด Ctrl (กันหน้ายาว ๆ เลื่อนไม่ได้) */
   wheel?: 'always' | 'focus';
+  markers?: ClickMarker[];
+  /** ไม้บรรทัดวัดระยะระหว่างสองจุด */
+  ruler?: { from: Point; to: Point };
+  /** ราคาที่ต้องอยู่ในจอเสมอ กันสเกลกระโดดระหว่างขั้น */
+  include?: number[];
+  /** เผื่อที่ด้านขวาสำหรับป้ายออเดอร์ไว้ก่อน กันกราฟขยับตอนป้ายโผล่ */
+  reservePosition?: boolean;
 }
 
 const LEFT = 6;
@@ -72,7 +86,7 @@ type Gesture =
 
 const distanceOf = (a: XY, b: XY) => Math.hypot(a.x - b.x, a.y - b.y) || 1;
 
-export default function TradeChart({ candles, factor, annotations, window: maxCandles = 90, height, label, userZone, answer, onZone, magnet = true, wheel = 'focus' }: Props) {
+export default function TradeChart({ candles, factor, annotations, window: maxCandles = 90, height, label, userZone, answer, onZone, magnet = true, wheel = 'focus', markers, ruler, include, reservePosition }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const pointers = useRef(new Map<number, XY>());
@@ -117,7 +131,7 @@ export default function TradeChart({ candles, factor, annotations, window: maxCa
   const total = candles.length;
 
   // ---------- ช่วงที่มองเห็น ----------
-  const hasPosition = annotations.some((a) => a.kind === 'position');
+  const hasPosition = reservePosition || annotations.some((a) => a.kind === 'position');
   const hasFib = annotations.some((a) => a.kind === 'fib');
   const room = hasPosition ? POSITION_ROOM : 0;
   const initial = Math.max(1, Math.min(total, maxCandles, Math.floor((plotWidth - room) / MIN_SLOT)));
@@ -148,6 +162,7 @@ export default function TradeChart({ candles, factor, annotations, window: maxCa
     if (a.kind === 'hline' && indexOf(a.from) < end) values.push(a.price);
   }
   if (userZone) values.push(userZone.top, userZone.bottom);
+  if (include) values.push(...include);
   if (answer) values.push(answer.top, answer.bottom);
   const rawMin = Math.min(...values);
   const rawMax = Math.max(...values);
@@ -464,6 +479,23 @@ export default function TradeChart({ candles, factor, annotations, window: maxCa
                   if (from >= to) return null;
                   return <line key={a.id} x1={s.barToX(from)} y1={y(a.a.price + slope * (from - ia))} x2={s.barToX(to)} y2={y(a.a.price + slope * (to - ia))} stroke={CHART.level} strokeWidth={1.4} />;
                 }
+                case 'channel': {
+                  const ia = indexOf(a.a.bar);
+                  const slope = (a.b.price - a.a.price) / (indexOf(a.b.bar) - ia);
+                  const offset = a.c.price - (a.a.price + slope * (indexOf(a.c.bar) - ia));
+                  const from = Math.max(start, ia);
+                  const to = start + slots - 1;
+                  if (from >= to) return null;
+                  const at = (i: number, shift: number) => ({ x: s.barToX(i), y: y(a.a.price + slope * (i - ia) + shift) });
+                  const corners = [at(from, 0), at(to, 0), at(to, offset), at(from, offset)];
+                  return (
+                    <g key={a.id}>
+                      <polygon points={corners.map((p) => `${p.x},${p.y}`).join(' ')} fill={CHART.level} fillOpacity={0.05} />
+                      <line x1={corners[0].x} y1={corners[0].y} x2={corners[1].x} y2={corners[1].y} stroke={CHART.level} strokeWidth={1.4} />
+                      <line x1={corners[3].x} y1={corners[3].y} x2={corners[2].x} y2={corners[2].y} stroke={CHART.level} strokeWidth={1.4} strokeDasharray="6 4" />
+                    </g>
+                  );
+                }
                 case 'fib': {
                   if (indexOf(a.start.bar) >= end) return null;
                   const x0 = clampX(x(a.start.bar));
@@ -533,6 +565,40 @@ export default function TradeChart({ candles, factor, annotations, window: maxCa
               </g>
             )}
           </g>
+
+          {ruler && inView(indexOf(ruler.from.bar)) && inView(indexOf(ruler.to.bar)) && (() => {
+            const x0 = x(ruler.from.bar);
+            const x1 = x(ruler.to.bar);
+            const y0 = y(ruler.from.price);
+            const y1 = y(ruler.to.price);
+            const diff = ruler.to.price - ruler.from.price;
+            const bars = indexOf(ruler.to.bar) - indexOf(ruler.from.bar);
+            const labelX = Math.max(LEFT + 80, Math.min(right - 80, (x0 + x1) / 2));
+            return (
+              <g pointerEvents="none">
+                <rect x={Math.min(x0, x1)} y={Math.min(y0, y1)} width={Math.abs(x1 - x0)} height={Math.abs(y1 - y0)} fill={CHART.ruler} fillOpacity={0.12} />
+                <line x1={x0} y1={y0} x2={x1} y2={y1} stroke={CHART.ruler} strokeDasharray="4 3" />
+                <text x={labelX} y={Math.min(h - BOTTOM - 4, Math.max(y0, y1) + 22)} fontSize={11} fontWeight={600} textAnchor="middle" fill={CHART.ruler} className="tabular" {...text}>
+                  {diff >= 0 ? '+' : '−'}{Math.abs(diff).toFixed(2)} ({((Math.abs(diff) / ruler.from.price) * 100).toFixed(2)}%) · {bars} แท่ง
+                </text>
+              </g>
+            );
+          })()}
+
+          {markers?.filter((m) => inView(indexOf(m.bar))).map((m, i, shown) => {
+            const px = x(m.bar);
+            const py = y(m.price);
+            const side = m.badge === 'right' || px - 28 < LEFT ? 1 : -1;
+            return (
+              <g key={m.n} pointerEvents="none" data-marker={m.n}>
+                <line x1={px} y1={py} x2={px + side * 10} y2={py} stroke={CHART.marker} strokeWidth={1.5} />
+                {i === shown.length - 1 && <circle cx={px} cy={py} r={7} fill="none" stroke={CHART.marker} className="origin-center animate-ping [transform-box:fill-box] motion-reduce:hidden" />}
+                <circle cx={px} cy={py} r={3.4} fill={CHART.marker} stroke="#000" strokeWidth={1.4} />
+                <circle cx={px + side * 18} cy={py} r={8} fill={CHART.marker} stroke="#000" strokeWidth={1.5} />
+                <text x={px + side * 18} y={py + 3.8} fontSize={11} fontWeight={800} textAnchor="middle" fill="#000">{m.n}</text>
+              </g>
+            );
+          })}
 
           {cursor && cursor.x <= right && cursor.y >= TOP && cursor.y <= h - BOTTOM && (
             <g pointerEvents="none">

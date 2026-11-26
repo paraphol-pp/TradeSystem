@@ -54,6 +54,8 @@ export function knownAt(ctx: Pick<ScenarioContext, 'base' | 'baseTF'>, a: Annota
       return pivotOf(a.role === 'equilibrium' && a.range ? Math.max(...a.range) : a.from);
     case 'trendline':
       return pivotOf(a.b.bar);
+    case 'channel':
+      return pivotOf(Math.max(a.b.bar, a.c.bar));
     case 'break':
     case 'sweep':
       return closeOf(a.atBar);
@@ -194,6 +196,28 @@ export function validateAnnotation(ctx: ScenarioContext, a: Annotation): string[
       for (let i = ia; i <= last; i++) {
         if (a.side === 'low' ? view[i].c < lineAt(i) - EPS : view[i].c > lineAt(i) + EPS) {
           errors.push(`${a.id}: candle ${i} closes through the line`);
+          break;
+        }
+      }
+      return errors;
+    }
+    case 'channel': {
+      const errors = validateAnnotation(ctx, { id: a.id, tf: a.tf, kind: 'trendline', side: a.side, a: a.a, b: a.b });
+      const ia = toView(a.a.bar, factor);
+      const ic = toView(a.c.bar, factor);
+      const slope = (a.b.price - a.a.price) / (toView(a.b.bar, factor) - ia);
+      const lineAt = (i: number) => a.a.price + slope * (i - ia);
+      const low = a.side === 'low';
+      const opposite = low ? isSwingHigh(view, ic) : isSwingLow(view, ic);
+      if (!opposite || !same(low ? view[ic].h : view[ic].l, a.c.price)) errors.push(`${a.id}: third point is not a swing on the opposite side`);
+      const offset = a.c.price - lineAt(ic);
+      if (low ? !(offset > 0) : !(offset < 0)) errors.push(`${a.id}: the parallel line is on the wrong side`);
+      const last = closedUpTo(ctx.decisionBar, factor);
+      const tolerance = 0.2 * lastAtr(view.slice(0, last + 1));
+      for (let i = ia; i <= last; i++) {
+        const edge = lineAt(i) + offset;
+        if (low ? view[i].c > edge + tolerance : view[i].c < edge - tolerance) {
+          errors.push(`${a.id}: candle ${i} closes outside the channel`);
           break;
         }
       }

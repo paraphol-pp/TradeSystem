@@ -8,6 +8,10 @@ export const CHART = {
   ob: '#8b7cf6',
   fvg: '#38bdf8',
   liquidity: '#f5c451',
+  /** จุดคลิกในหน้าสอนเครื่องมือ */
+  marker: '#ff9f43',
+  /** ไม้บรรทัดวัดระยะ */
+  ruler: '#60a5fa',
   ema: { 20: '#38bdf8', 50: '#f5c451', 200: '#8b7cf6' },
 } as const;
 

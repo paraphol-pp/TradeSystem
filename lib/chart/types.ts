@@ -95,6 +95,9 @@ export type TrendlineAnnotation = Base & {
   touches?: number[];
 };
 
+/** เส้นฐาน a-b (แบบเทรนด์ไลน์) + เส้นขนานที่ผ่านจุด c ฝั่งตรงข้าม */
+export type ChannelAnnotation = Base & { kind: 'channel'; side: 'low' | 'high'; a: Point; b: Point; c: Point };
+
 export type BreakAnnotation = Base & { kind: 'break'; type: 'BOS' | 'CHoCH'; dir: Dir; level: number; fromBar: number; atBar: number };
 export type SweepAnnotation = Base & { kind: 'sweep'; dir: Dir; level: number; fromBar: number; atBar: number };
 export type FibAnnotation = Base & { kind: 'fib'; start: Point; end: Point };
@@ -116,6 +119,7 @@ export type Annotation =
   | ZoneAnnotation
   | HLineAnnotation
   | TrendlineAnnotation
+  | ChannelAnnotation
   | BreakAnnotation
   | SweepAnnotation
   | FibAnnotation

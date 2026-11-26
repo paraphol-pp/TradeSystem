@@ -8,6 +8,7 @@ import ComingSoon from '@/components/guide/ComingSoon';
 import TfTable from '@/components/guide/TfTable';
 import TfText from '@/components/guide/TfText';
 import { PAGE_CONTAINER } from '@/components/layout/page-width';
+import ToolLinks from '@/components/tools/ToolLinks';
 import { casesOf } from '@/content/cases';
 import { findSetup, LEVEL_LABEL, SETUPS, VERDICT_LABEL } from '@/content/meta';
 import { SETUP_CONTENT } from '@/content/setups';
@@ -81,6 +82,8 @@ export default async function SetupPage({ params }: { params: Promise<{ id: stri
             </SectionCard>
             <DoDont dos={setup.dos} donts={setup.donts} />
           </div>
+
+          <ToolLinks setup={meta.id} />
 
           <SectionCard id="cases" title="เคสตัวอย่าง">
             <ul className="space-y-2">

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, CandlestickChart, ClipboardCheck, Compass, Library, PencilRuler } from 'lucide-react';
+import { ArrowRight, CandlestickChart, ClipboardCheck, Compass, Library, PencilRuler, PenTool } from 'lucide-react';
 import { PageHeader } from '@/components/guide/blocks';
 import SessionTable from '@/components/home/SessionTable';
 import { PAGE_CONTAINER } from '@/components/layout/page-width';
@@ -10,6 +10,7 @@ const SHORTCUTS = [
   { href: '/finder', icon: Compass, title: 'เจอกราฟแบบนี้', hint: 'ดู TF ไหน ตีอะไร รออะไร' },
   { href: '/checklist', icon: ClipboardCheck, title: 'เช็กก่อนเข้า', hint: 'มาในเฟสถัดไป' },
   { href: '/cases', icon: Library, title: 'เคสตัวอย่าง', hint: '30 เคส ชนะ แพ้ ไม่ควรเข้า' },
+  { href: '/tools', icon: PenTool, title: 'เครื่องมือ TradingView', hint: 'อยู่ตรงไหน คลิกตรงไหน' },
   { href: '/practice', icon: PencilRuler, title: 'ฝึกตีโซน', hint: 'ลากแล้วระบบตรวจให้' },
   { href: '/quiz', icon: CandlestickChart, title: 'แบบทดสอบ', hint: 'ตอบจากกราฟ' },
 ];

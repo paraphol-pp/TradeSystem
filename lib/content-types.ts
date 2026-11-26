@@ -130,6 +130,72 @@ export interface Setup {
   donts: string[];
 }
 
+export type ToolId =
+  | 'rectangle'
+  | 'horizontal-line'
+  | 'trend-line'
+  | 'parallel-channel'
+  | 'fib'
+  | 'position'
+  | 'measure'
+  | 'magnet'
+  | 'ema'
+  | 'alert'
+  | 'manage'
+  | 'timeframe-replay';
+
+export type ToolGroup = 'draw' | 'plan' | 'helper';
+
+export interface ClickStep {
+  text: string;
+  /** แท่ง base ที่คลิก */
+  bar: number;
+  price: number;
+  /** annotation ที่เห็นหลังคลิกนี้ */
+  show: string[];
+  /** จุดคลิกต้องตรงค่านี้ของแท่งบน TF ที่ดู (test ตรวจ) */
+  snap?: 'high' | 'low' | 'close';
+  badge?: 'right';
+}
+
+/** สาธิตการใช้เครื่องมือทีละคลิก */
+export interface ToolDemo {
+  spec: ScenarioSpec;
+  annotations: Annotation[];
+  view: TF;
+  role: 'bias' | 'zone' | 'entry';
+  revealTo: number;
+  window?: number;
+  intro: { text: string; show: string[] };
+  clicks: ClickStep[];
+  /** แสดงไม้บรรทัดจากคลิกแรกถึงคลิกที่สอง */
+  ruler?: boolean;
+  /** ข้อความเมื่อคลิกครบ */
+  done: string;
+}
+
+export interface Tool {
+  id: ToolId;
+  name: string;
+  /** ชื่อในเมนู TradingView */
+  tvName: string;
+  group: ToolGroup;
+  summary: string;
+  where: string;
+  shortcut?: string;
+  how: string[];
+  settings?: string[];
+  mistakes: string[];
+  demo?: ToolDemo;
+  figure?: FigureData;
+  /** โค้ดให้ก็อปไปวาง (Pine Script) */
+  code?: { title: string; intro: string; body: string };
+  setups: SetupId[];
+  lessons: LessonId[];
+  /** หน้าช่วยเหลือทางการของ TradingView */
+  doc?: string;
+}
+
 export type Decision = 'enter' | 'wait' | 'skip';
 
 export type QuizCategory = 'trend' | 'structure' | 'zones' | 'candles' | 'decision';

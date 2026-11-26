@@ -1,5 +1,5 @@
 import {
-  BookOpen, Calculator, CandlestickChart, ChartColumn, ClipboardList, Compass, LayoutDashboard, Library, PencilRuler, Route, Settings, SpellCheck, Target,
+  BookOpen, Calculator, CandlestickChart, ChartColumn, ClipboardList, Compass, LayoutDashboard, Library, PencilRuler, PenTool, Route, Settings, SpellCheck, Target,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -27,6 +27,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: '/learn', label: 'บทเรียน', icon: BookOpen },
       { href: '/setups', label: 'ท่าเทรด', icon: Target },
+      { href: '/tools', label: 'เครื่องมือ TradingView', icon: PenTool },
       { href: '/glossary', label: 'ศัพท์', icon: SpellCheck },
     ],
   },
