@@ -1,0 +1,326 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  /*
+   * Tailwind 4 leaves a button with the arrow cursor (it was a deliberate change from 3). Everything that can be pressed shows the hand,
+   * in one place, so no button has to remember it. A class on the element (cursor-grab on a drag handle ...) still wins over this.
+   */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab'],
+  [role='menuitem'],
+  [role='option'],
+  summary,
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+/* ===================================================================
+   TradeSystem — Obsidian dashboard theme (same tone as the ROOC reference site)
+   Pure black, hairline borders, square-ish corners, mono micro-labels.
+   (dark-only app)
+   =================================================================== */
+.dark {
+  --background: #000000;
+  --foreground: #fafafa;
+  --card: #060606;
+  --card-foreground: #fafafa;
+  --popover: #0a0a0a;
+  --popover-foreground: #fafafa;
+  --primary: #fafafa;
+  --primary-foreground: #0a0a0a;
+  --secondary: #111111;
+  --secondary-foreground: #fafafa;
+  --muted: #0e0e0e;
+  --muted-foreground: #9a9a9a;
+  --accent: #171717;
+  --accent-foreground: #fafafa;
+  --destructive: oklch(0.66 0.21 25);
+  --border: rgb(255 255 255 / 0.1);
+  --input: rgb(255 255 255 / 0.12);
+  --ring: rgb(255 255 255 / 0.32);
+  --radius: 0.375rem;
+
+  --hair: rgb(255 255 255 / 0.09);
+  --hair-strong: rgb(255 255 255 / 0.18);
+  --surface: #050505;
+  --gold: #f5c451;
+  --violet: #8b7cf6;
+  --cyan: #38bdf8;
+  --emerald: #34d399;
+  --rose: #fb7185;
+}
+
+html { background: #000; scrollbar-gutter: stable; } /* the scrollbar's room is always kept, so a long page and a short page have the same width and the content does not shift when you change page */
+/* thin standard scrollbars (no arrow buttons); scrollbar-color/width win over ::-webkit-scrollbar in modern Chromium */
+* { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .18) transparent; }
+body {
+  background: transparent; /* html paints the black; a solid body would cover the fixed ambient background (z-index -10) */
+  font-family: var(--font-inter), var(--font-thai), ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "cv11", "ss01", "tnum" 0;
+  -webkit-font-smoothing: antialiased;
+}
+/* ---------- languages ----------
+   <html lang> is set from the chosen language. Chinese and Korean use the system fonts of the device (no CJK web font is shipped);
+   the lang attribute is also what makes the browser draw the Chinese form of a Han character rather than the Japanese one. */
+html:lang(zh) body { font-family: var(--font-inter), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif; }
+html:lang(ko) body { font-family: var(--font-inter), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif; }
+/* Thai has no spaces between words and stacks tone marks above the letters: let it break anywhere sensible, give it room above and below,
+   and never squeeze the letters together (the tight tracking the Latin headings use would collide the marks). */
+html:lang(th) body { line-break: strict; overflow-wrap: anywhere; }
+html:lang(th) .truncate { padding-block: .14em; margin-block: -.14em; }
+/* Letter-spaced capitals are a Latin habit: in Thai, Chinese and Korean they only make the line wider */
+html:lang(th) :is(.tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest),
+html:lang(zh) :is(.tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest),
+html:lang(ko) :is(.tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest) { letter-spacing: normal; }
+html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; } /* Korean breaks at its spaces, not in the middle of a word */
+html:lang(zh) body { line-break: strict; }
+/* a monospace face has very wide spaces, which looks wrong between Thai / Chinese / Korean words */
+html:lang(th) .font-mono, html:lang(zh) .font-mono, html:lang(ko) .font-mono { font-family: inherit; }
+
+::selection { background: rgb(255 255 255 / .22); }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: rgb(255 255 255 / .12); border-radius: 99px; }
+*::-webkit-scrollbar-thumb:hover { background: rgb(255 255 255 / .24); }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* ---------- keyframes ---------- */
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes orbit-march { to { stroke-dashoffset: -60; } }
+@keyframes pulse-dot { 0%,100% { opacity: 1; box-shadow: 0 0 0 0 currentColor; } 50% { opacity: .55; box-shadow: 0 0 0 4px transparent; } }
+@keyframes draw-line { from { stroke-dashoffset: var(--len, 1000); } to { stroke-dashoffset: 0; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+/* Theme component classes live in the components layer so Tailwind utilities can still override them. */
+@layer components {
+  /* flat panel: black surface + hairline border (compat alias: .glass) */
+  .panel, .glass {
+    position: relative;
+    background: rgb(24 24 27 / .4);
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+    border: 1px solid rgb(255 255 255 / .1);
+    border-radius: 16px;
+  }
+  /* blueprint-style corner brackets */
+  .ticks::before, .ticks::after {
+    content: ""; position: absolute; width: 9px; height: 9px; pointer-events: none; z-index: 1;
+    border: 0 solid rgb(255 255 255 / .55);
+  }
+  .ticks::before { left: -1px; top: -1px; border-left-width: 1px; border-top-width: 1px; }
+  .ticks::after { right: -1px; bottom: -1px; border-right-width: 1px; border-bottom-width: 1px; }
+
+  /* diagonal hatching (empty states, progress tracks, gutters) */
+  .hatch {
+    background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / .1) 0 1px, transparent 1px 7px);
+  }
+  .hatch-sm {
+    background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / .12) 0 1px, transparent 1px 4px);
+  }
+  .dot-grid {
+    background-image: radial-gradient(rgb(255 255 255 / .14) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  .mono-label {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 10.5px; line-height: 1; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  @media (max-width: 639px) {
+    .mono-label { font-size: 11px; }
+  }
+  /* small capitals with wide tracking are meaningless outside Latin text */
+  .mono-label:is(:lang(th), :lang(zh), :lang(ko)) { font-family: inherit; text-transform: none; letter-spacing: .02em; line-height: 1.5; font-size: 12px !important; } /* !important: small Thai / CJK text is unreadable at the 9-10px the Latin labels use */ /* (a Latin brand label inside carries lang="en" and keeps the look) */
+
+  /* staggered entrance: style="--i:3" */
+  .rise { animation: rise-in .55s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 55ms); }
+
+  /* arrow button end-cap with marching dashed ring (hover to spin) */
+  .orbit-ring circle { stroke-dasharray: 2 5; animation: orbit-march 4s linear infinite; animation-play-state: paused; }
+  .group:hover .orbit-ring circle, .group:focus-visible .orbit-ring circle { animation-play-state: running; }
+
+  .status-dot { animation: pulse-dot 2.4s ease-in-out infinite; }
+
+  /* chart line draw-in */
+  .draw { stroke-dasharray: var(--len, 1000); stroke-dashoffset: var(--len, 1000); animation: draw-line 1.4s cubic-bezier(.3, .6, .2, 1) .15s forwards; }
+
+  /* subtle light sweep across a bar */
+  .sweep::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .35), transparent); animation: sweep 2.6s ease-in-out infinite; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .draw, .status-dot, .orbit-ring circle, .sweep::after { animation: none !important; }
+  .draw { stroke-dashoffset: 0; }
+}
+
+/* ===================== Aniq primitives + ambient background ===================== */
+@property --beam-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes beam-spin { to { --beam-angle: 360deg; } }
+@keyframes shimmer-pass { 0%, 55% { transform: translateX(-120%) skewX(-18deg); } 100% { transform: translateX(520%) skewX(-18deg); } }
+@keyframes grid-drift { to { background-position: 56px 56px, 56px 56px; } }
+@keyframes dot-drift { to { background-position: 22px 22px; } }
+
+@layer components {
+  /* travelling light around a rounded border */
+  .aniq-beam {
+    padding: var(--beam-w, 1.5px);
+    background: conic-gradient(from var(--beam-angle), transparent 0 68%, var(--beam-from, #ffaa40) 80%, var(--beam-to, #9c40ff) 92%, transparent 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    animation: beam-spin var(--beam-dur, 7s) linear infinite;
+    animation-delay: var(--beam-delay, 0s);
+  }
+  /* periodic light streak across a button */
+  .aniq-shimmer {
+    background: linear-gradient(90deg, transparent, var(--shimmer, rgba(255,255,255,.35)), transparent);
+    animation: shimmer-pass 3.6s cubic-bezier(.4, 0, .2, 1) infinite;
+  }
+  .fx-grid-lines {
+    background-image:
+      linear-gradient(to right, rgb(255 255 255 / .022) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / .022) 1px, transparent 1px);
+    background-size: 56px 56px, 56px 56px;
+  }
+  .fx-dots {
+    background-image: radial-gradient(rgb(255 255 255 / .16) 1px, transparent 1px);
+    background-size: 22px 22px;
+    animation: dot-drift 30s linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aniq-beam, .aniq-shimmer, .fx-grid-lines, .fx-dots { animation: none !important; }
+}
